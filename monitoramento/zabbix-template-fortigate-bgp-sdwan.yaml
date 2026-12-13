@@ -1,0 +1,138 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+    - uuid: 82bdf2e120ba42d5bf2b39689c3c2a7e
+      name: Templates/Network devices
+  templates:
+    - uuid: 8b65b336596f44cabe79875f2172ec1b
+      template: Lab FortiGate BGP e SD-WAN by SNMP
+      name: Lab FortiGate BGP e SD-WAN by SNMP
+      description: 'Complementa o template FortiGate by SNMP: vizinhos BGP (BGP4-MIB) e health-check do SD-WAN (FORTINET-FORTIGATE-MIB).'
+      groups:
+        - name: Templates/Network devices
+      discovery_rules:
+        - uuid: 96adcccf6fe74f15adedf3412147fd0a
+          name: Descoberta de health-checks do SD-WAN
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#HC_NAME},1.3.6.1.4.1.12356.101.4.9.2.1.2,{#HC_IF},1.3.6.1.4.1.12356.101.4.9.2.1.14]'
+          key: lab.sdwan.hc.discovery
+          delay: 1m
+          item_prototypes:
+            - uuid: b10c54f288c94772b6cbbc5a70029306
+              name: 'SD-WAN {#HC_NAME} via {#HC_IF}: estado'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.12356.101.4.9.2.1.4.{#SNMPINDEX}'
+              key: 'lab.sdwan.hc.state[{#SNMPINDEX}]'
+              delay: 30s
+              value_type: UNSIGNED
+              valuemap:
+                name: Lab SD-WAN health state
+              tags:
+                - tag: component
+                  value: sdwan
+              trigger_prototypes:
+                - uuid: 4bcae14b29ed48e1a6e1b8e546aecc9d
+                  expression: 'last(/Lab FortiGate BGP e SD-WAN by SNMP/lab.sdwan.hc.state[{#SNMPINDEX}])<>0'
+                  name: 'SD-WAN {#HC_NAME} via {#HC_IF}: link dead'
+                  priority: HIGH
+            - uuid: 686250e052904c6b9728689149d7235f
+              name: 'SD-WAN {#HC_NAME} via {#HC_IF}: latencia'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.12356.101.4.9.2.1.5.{#SNMPINDEX}'
+              key: 'lab.sdwan.hc.latency[{#SNMPINDEX}]'
+              delay: 30s
+              value_type: FLOAT
+              units: ms
+              tags:
+                - tag: component
+                  value: sdwan
+              trigger_prototypes:
+                - uuid: cdc4ef42c9144aac8a90497c9d54f556
+                  expression: 'avg(/Lab FortiGate BGP e SD-WAN by SNMP/lab.sdwan.hc.latency[{#SNMPINDEX}],5m)>150'
+                  name: 'SD-WAN {#HC_NAME} via {#HC_IF}: latencia alta'
+                  priority: WARNING
+            - uuid: 5f29967da5b542039740793b7ea2e9ea
+              name: 'SD-WAN {#HC_NAME} via {#HC_IF}: jitter'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.12356.101.4.9.2.1.6.{#SNMPINDEX}'
+              key: 'lab.sdwan.hc.jitter[{#SNMPINDEX}]'
+              delay: 30s
+              value_type: FLOAT
+              units: ms
+              tags:
+                - tag: component
+                  value: sdwan
+            - uuid: f3ab564c274442bcb296310b7ff50b71
+              name: 'SD-WAN {#HC_NAME} via {#HC_IF}: perda de pacotes'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.12356.101.4.9.2.1.9.{#SNMPINDEX}'
+              key: 'lab.sdwan.hc.loss[{#SNMPINDEX}]'
+              delay: 30s
+              value_type: FLOAT
+              units: '%'
+              tags:
+                - tag: component
+                  value: sdwan
+              trigger_prototypes:
+                - uuid: 0289b75bfba34ceeb31912c06894937a
+                  expression: 'min(/Lab FortiGate BGP e SD-WAN by SNMP/lab.sdwan.hc.loss[{#SNMPINDEX}],3m)>5'
+                  name: 'SD-WAN {#HC_NAME} via {#HC_IF}: perda de pacotes acima de 5%'
+                  priority: WARNING
+        - uuid: 83ea2255ef3940a5b4ccfed4c8365297
+          name: Descoberta de vizinhos BGP
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#BGP_PEER},1.3.6.1.2.1.15.3.1.7,{#BGP_AS},1.3.6.1.2.1.15.3.1.9]'
+          key: lab.bgp.peer.discovery
+          delay: 1m
+          item_prototypes:
+            - uuid: bb5f2933eaae4567852a3c391e450d21
+              name: 'BGP vizinho {#BGP_PEER} (AS {#BGP_AS}): estado'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.2.1.15.3.1.2.{#SNMPINDEX}'
+              key: 'lab.bgp.peer.state[{#SNMPINDEX}]'
+              delay: 30s
+              value_type: UNSIGNED
+              valuemap:
+                name: Lab BGP peer state
+              tags:
+                - tag: component
+                  value: bgp
+              trigger_prototypes:
+                - uuid: 77fe919f45d14d58bf286aa5db761792
+                  expression: 'last(/Lab FortiGate BGP e SD-WAN by SNMP/lab.bgp.peer.state[{#SNMPINDEX}])<>6'
+                  name: 'BGP vizinho {#BGP_PEER} (AS {#BGP_AS}): sessao fora de Established'
+                  priority: HIGH
+            - uuid: 89c1940687684ffeb3783862cf63973f
+              name: 'BGP vizinho {#BGP_PEER} (AS {#BGP_AS}): tempo em Established'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.2.1.15.3.1.16.{#SNMPINDEX}'
+              key: 'lab.bgp.peer.uptime[{#SNMPINDEX}]'
+              delay: 30s
+              value_type: UNSIGNED
+              units: s
+              tags:
+                - tag: component
+                  value: bgp
+      valuemaps:
+        - uuid: 50e8916241114ec2a91c7a50b2fbc6a7
+          name: Lab SD-WAN health state
+          mappings:
+            - value: '0'
+              newvalue: alive
+            - value: '1'
+              newvalue: dead
+        - uuid: 390f9c5b11e54f5aadb24fc8dbbb78ac
+          name: Lab BGP peer state
+          mappings:
+            - value: '1'
+              newvalue: idle
+            - value: '2'
+              newvalue: connect
+            - value: '3'
+              newvalue: active
+            - value: '4'
+              newvalue: opensent
+            - value: '5'
+              newvalue: openconfirm
+            - value: '6'
+              newvalue: established
