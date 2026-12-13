@@ -170,6 +170,14 @@ Para desfazer: `/interface enable ether1` e `/ip firewall filter disable [find c
 | Estado do vizinho BGP | `1.3.6.1.2.1.15.3.1.2` | 6 = Established |
 | Tempo em Established | `1.3.6.1.2.1.15.3.1.16` | em segundos |
 
+### Alertas
+
+O template também cria gatilhos: health-check caído, latência média acima de 150 ms, perda acima de 5% e sessão BGP fora de Established.
+
+![Alertas no Zabbix](docs/imagens/zabbix-problemas.png)
+
+*Alertas do Zabbix durante um teste de falha: sessão BGP fora de Established, caminho do SD-WAN caído e perda de pacotes acima do SLA.*
+
 O template oficial *FortiGate by SNMP* não tem itens de BGP. Por isso o template deste repositório faz a descoberta automática dos health-checks do SD-WAN e dos vizinhos BGP.
 
 ## Problemas encontrados
